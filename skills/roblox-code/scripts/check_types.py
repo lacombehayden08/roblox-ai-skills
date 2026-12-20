@@ -47,7 +47,9 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-DEFS_URL = "https://luau-lsp.pages.dev/type-definitions/globalTypes.None.d.luau"
+# The site moved the file to the root and turns away urllib's default User-Agent (403).
+DEFS_URL = "https://luau-lsp.pages.dev/globalTypes.None.d.luau"
+DEFS_UA = "roblox-ai-skills-check-types/1.0"
 DEFS = Path(__file__).resolve().parent.parent / "defs" / "globalTypes.None.d.luau"
 STRICT_BASE = Path(__file__).resolve().parent.parent / "defs" / "strict.luaurc"
 DEFS_MAX_AGE_DAYS = 7
@@ -75,7 +77,9 @@ def ensure_defs(force: bool) -> Path | None:
     if force or stale:
         try:
             tmp = DEFS.with_suffix(".tmp")
-            urllib.request.urlretrieve(DEFS_URL, tmp)
+            req = urllib.request.Request(DEFS_URL, headers={"User-Agent": DEFS_UA})
+            with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+                shutil.copyfileobj(r, f)
             if tmp.stat().st_size < 100_000:
                 raise ValueError("definitions file looks truncated")
             tmp.replace(DEFS)
